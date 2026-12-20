@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:17
+    container_name: mailtrack-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: mailtrack
+    ports:
+      -"5432:5434"
+    volumes:
+      -pgdata:/var/lab/postgresql/data
+
+volumes:
+  pgdata
