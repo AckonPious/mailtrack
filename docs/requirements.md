@@ -4,7 +4,7 @@ Internal mail tracking for an organisation with several branch offices. A driver
 runs a circuit collecting and delivering. Every handover is confirmed by the
 receiving branch.
 
-Version 1.0 · 2026-12-20
+Version 1.1 · 2026-12-21
 
 ## Roles
 
@@ -31,7 +31,18 @@ public. A registrar records their details.
 | Cancelled | None |
 | Returning | Confirm on arrival at origin |
 
+Taking two runs to arrive is normal, not overdue. An item is overdue when it stops
+moving, not when it travels the long way round.
+
 ---
+
+## Access
+
+| ID | Requirement |
+|---|---|
+| ACC-1 | Staff sign in with an email address and a password. |
+| ACC-2 | Drivers sign in. |
+| ACC-3 | A person's role and branch decide what they can see and do. |
 
 ## Sending
 
@@ -45,6 +56,8 @@ public. A registrar records their details.
 | SND-6 | A registrar lists items sent from their branch, with current state. |
 | SND-7 | A registrar lists items inbound to their branch. |
 | SND-8 | A registrar sees only their own branch's items. |
+| SND-9 | Items registered before the daily cut-off go on the current run. Later ones go on the next run. |
+| SND-10 | Urgent items appear first in every list and are marked on the driver's screen. |
 
 ## Run
 
@@ -58,6 +71,7 @@ public. A registrar records their details.
 | RUN-6 | A driver lists all items currently in the van. |
 | RUN-7 | A driver ends the run. |
 | RUN-8 | Several runs may be active at once, with different drivers. |
+| RUN-9 | A driver's device reports its position while a run is active. |
 
 ## Receiving
 
@@ -97,10 +111,12 @@ public. A registrar records their details.
 |---|---|
 | MGT-1 | The manager lists all items in transit, across all branches. |
 | MGT-2 | The manager views an item's full history. |
-| MGT-3 | The manager lists overdue items. |
-| MGT-4 | The manager views live driver positions on a map. |
-| MGT-5 | The manager views a run's route and dwell time per stop. |
-| MGT-6 | The manager views average transit time per route. |
+| MGT-3 | An item is overdue when nothing has happened to it for longer than the limit for its priority, and it has not been received. |
+| MGT-4 | The limit is longer for normal items than for urgent ones. Both are settings, not fixed values. |
+| MGT-5 | The manager lists overdue items. |
+| MGT-6 | The manager views live driver positions on a map. |
+| MGT-7 | The manager views a run's route and dwell time per stop. |
+| MGT-8 | The manager views average transit time per route. |
 
 ## Administration
 
