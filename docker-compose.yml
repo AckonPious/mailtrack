@@ -7,9 +7,9 @@ services:
       POSTGRES_PASSWORD: secret
       POSTGRES_DB: mailtrack
     ports:
-      -"5432:5434"
+      - "127.0.0.1:5432:5432"
     volumes:
-      -pgdata:/var/lab/postgresql/data
+      - pgdata:/var/lib/postgresql/data
 
 volumes:
-  pgdata
+  pgdata:
