@@ -3,7 +3,7 @@
 Internal mail tracking for an organisation with several branch offices. A driver
 runs a circuit collecting and delivering. Every handover is proved by a scan.
  
-Version 2.0 · 2026-12-22
+Version 2.1 · 2026-12-25
  
 ---
  
@@ -11,11 +11,6 @@ Version 2.0 · 2026-12-22
  
 Items went missing or arrived at the wrong branch, and nobody could prove where an
 item had been or who last held it.
- 
-Everything below follows from that. If a rule does not help prove custody, it is
-not pulling its weight.
- 
----
  
 ## Roles
  
@@ -32,9 +27,23 @@ person can be replaced without changing the system.
 Senders and recipients do not use the system. They may be staff or members of the
 public. A registrar records their details.
  
-The main office is one of the branches, marked as the hub.
+The main office is one of the branches, marked as the hub. In this document, Accra
+is the main office.
  
 ---
+ 
+## How mail travels
+ 
+Almost all mail goes **between the main office and a branch**, in either direction.
+Accra to Tema, or Tema to Accra.
+ 
+Because the driver's circuit starts and ends at the main office, both directions
+are delivered on the same run. Nothing waits.
+ 
+Mail between two branches, Tema to Akosombo with no involvement from Accra, is
+supported but uncommon. If the driver has already passed the destination, that item
+travels to the main office and goes out on the next run. This is the only case that
+takes two runs.
  
 ## Item states
  
@@ -45,7 +54,6 @@ An item is in exactly one state at a time.
 | Registered | At the sending branch, waiting for a driver |
 | In transit | In a van |
 | At hub | At the main office, waiting for the next run |
-| Delivered | Handed over at a branch, not yet accepted |
 | **Received** | Accepted at its destination. Finished. |
 | **Returned** | Accepted back at its sender. Finished. |
 | **Cancelled** | Withdrawn before it ever travelled. Finished. |
@@ -63,34 +71,40 @@ This is the complete list. No other change of state is possible.
 | Registered | collected | In transit |
 | In transit | dropped_at_hub | At hub |
 | At hub | collected | In transit |
-| In transit | arrived | Delivered |
-| Delivered | received | **Received** |
-| Delivered | refused | In transit |
-| Delivered | returned | **Returned** |
+| In transit | received | **Received** |
+| In transit, not returning | refused | In transit *(sets returning)* |
+| In transit | returned | **Returned** |
+ 
+**A state only changes when the item physically moves.** The scan is the moment of
+handover. A driver marking arrival at a branch changes nothing about any item,
+because standing outside a building is not a handover. That is recorded against the
+run, not against the items.
+ 
+**The current state is the newest event that changes the state.** Some events
+change no state. A `recalled` event is one: the item is still in the van. To find
+the state, skip those events and read the newest one that appears in the table
+above.
  
 **Example of a normal journey.** Parcel ACC-2026-00147, Accra to Tema:
  
 ```
-registered   Accra, Tuesday 07:30
-collected    Accra, Tuesday 08:00    →  in transit
-arrived      Tema,  Tuesday 11:20    →  delivered
-received     Tema,  Tuesday 11:25    →  finished
+registered   Accra, Tuesday 07:30            →  Registered
+collected    Accra, Tuesday 08:00            →  In transit
+received     Tema,  Tuesday 11:25            →  Received, finished
 ```
  
-**Example of a refusal.** The parcel arrives damaged:
+**Example of a refusal.** The parcel reaches Tema damaged:
  
 ```
-registered   Accra, Tuesday 07:30
-collected    Accra, Tuesday 08:00
-arrived      Tema,  Tuesday 11:20
-refused      Tema,  Tuesday 11:25    →  back in transit, now heading home
-dropped_at_hub  Head Office, Tuesday 15:00
-collected    Head Office, Wednesday 08:00
-arrived      Accra, Wednesday 09:40
-returned     Accra, Wednesday 09:45  →  finished
+registered   Accra, Tuesday 07:30            →  Registered
+collected    Accra, Tuesday 08:00            →  In transit
+refused      Tema,  Tuesday 11:25            →  still In transit, now returning
+returned     Accra, Tuesday 16:40            →  Returned, finished
 ```
  
-Same states, same events. Only the direction changed.
+Notice the refused parcel never leaves In transit. It was looked at and handed
+back, so it stayed in the van the whole time. All that changed is where it is
+going.
  
 ## Two flags that are not states
  
@@ -100,7 +114,9 @@ before. What changes is that nobody may accept it at the far end.
 **Returning.** The item is on its way back to its sender, because it was refused or
 recalled. Its destination is now the branch it came from.
  
-Neither is a state. Both are facts attached to the item.
+Neither is a state. Both are facts attached to the item, and both come from
+events. An item is recalled if it has a `recalled` event. An item is returning if
+it has a `refused` event.
  
 ---
  
@@ -128,7 +144,7 @@ Neither is a state. Both are facts attached to the item.
 | SND-10 | A registrar lists items physically at their branch, including ones only passing through. |
 | SND-11 | A registrar sees nothing outside those three lists. |
 | SND-12 | A registrar corrects a mistake in the sender's or recipient's details. The correction is recorded with who made it and when. |
-| SND-13 | Items registered before the daily cut-off are eligible for the next run that has not yet started. |
+| SND-13 | An item registered before the daily cut-off is available for collection the same working day. An item registered after the cut-off is available from the next working day. Working days are Monday to Friday. Public holidays are not treated differently in version 1. |
 | SND-14 | Urgent items appear first in every list and are marked on the driver's screen. |
  
 ## Run
@@ -146,6 +162,8 @@ Neither is a state. Both are facts attached to the item.
 | RUN-9 | A driver ends the run. Any items still in the van are dropped at the hub first. |
 | RUN-10 | Several runs may be active at once, with different drivers. |
 | RUN-11 | A driver's device reports its position while his run is active. |
+| RUN-12 | The last stop of every run is the main office. A run cannot be started without it. |
+| RUN-13 | At collection, the system compares the driver's scan with the registrar's count and reports three groups: matched, missing and unexpected. Items the driver did not scan stay Registered. A mismatch produces a draft report to the manager, sent only when the registrar approves it. |
  
 **Why RUN-4 and RUN-5 exist.** The branch-to-driver handover is where items
 disappear. Without a scan and a confirmation, the first and most dangerous handover
@@ -163,7 +181,7 @@ in the whole journey has no proof at all.
 | RCV-6 | On acceptance, matched items are confirmed received. |
 | RCV-7 | Items on the manifest that were not scanned stay in the driver's van. They are not lost and not delivered. |
 | RCV-8 | An item scanned here but belonging elsewhere is reported as unexpected and stays in the van. |
-| RCV-9 | A registrar refuses an item and gives a reason: wrong branch, damaged, or opened. |
+| RCV-9 | A registrar refuses an item and gives a reason: wrong branch, damaged, opened, or recalled. |
 | RCV-10 | A registrar cannot accept an item marked as recalled. The system offers only refusal. |
 | RCV-11 | Every receipt records how it was proved: by scan, or by selection from the expected list when scanning was impossible. |
 | RCV-12 | Any missing or unexpected item produces a draft report to the sending branch. It is sent only when the registrar approves it. |
@@ -176,10 +194,11 @@ in the whole journey has no proof at all.
 | HUB-2 | The hub registrar lists everything waiting at the hub and where each item is going. |
 | HUB-3 | Items waiting at the hub are eligible for the next run that visits their destination. |
  
-**Why the hub exists.** Three different things need to travel against the route: a
-refused item, a recalled item, and mail for a branch the driver has already passed.
-Sending all three through one place means one rule instead of three, and the driver
-never changes his route.
+**Why the hub exists.** Most mail never touches it, because the circuit starts and
+ends at the main office. The hub is for the uncommon cases: mail between two
+branches where the driver has already passed the destination, and anything heading
+home after a refusal that cannot be delivered on the current run. One place, one
+rule, and the driver never changes his route.
  
 ## Cancel, recall and return
  
@@ -192,6 +211,7 @@ never changes his route.
 | RTN-5 | An item that has been received cannot be cancelled or recalled. |
 | RTN-6 | A refused or recalled item travels home by the same route as any other item, through the hub. |
 | RTN-7 | An item that reaches its sender is accepted there by the same batch scan, and its journey ends as returned. |
+| RTN-8 | A returning item is always accepted at its sender. It cannot be refused. If it arrives damaged, the registrar writes a note on the returned event. |
  
 ## Notifications
  
@@ -255,3 +275,4 @@ to say which came first.
 - Direct system access for senders and recipients
 - A driver changing his route mid-run
 - Checking the driver's arrival claim against his GPS position
+ 
