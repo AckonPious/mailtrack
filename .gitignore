@@ -1,1 +1,9 @@
 CLAUDE.md
+
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
